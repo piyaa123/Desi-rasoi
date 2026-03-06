@@ -1,0 +1,483 @@
+import { useState, useEffect, useRef } from "react";
+
+const menuData = {
+  "Delhi Darbar": [
+    { id: 1, name: "Chole Bhature", price: 149, desc: "Spiced chickpeas with fluffy fried bread", emoji: "🫓", tag: "Bestseller", veg: true },
+    { id: 2, name: "Aloo Tikki Chaat", price: 99, desc: "Crispy potato patties with tangy chutneys & yogurt", emoji: "🥔", tag: "Street Food", veg: true },
+    { id: 3, name: "Dal Makhani", price: 189, desc: "Slow-cooked black lentils in rich tomato cream sauce", emoji: "🫕", tag: "Classic", veg: true },
+    { id: 4, name: "Pindi Chole", price: 169, desc: "Dry spiced chickpeas from Old Delhi style", emoji: "🧆", tag: "Traditional", veg: true },
+  ],
+  "Mumbai Masala": [
+    { id: 5, name: "Vada Pav", price: 59, desc: "Mumbai's beloved spicy potato fritter in a soft bun", emoji: "🍔", tag: "Street King", veg: true },
+    { id: 6, name: "Pav Bhaji", price: 129, desc: "Spiced vegetable mash with buttered bread rolls", emoji: "🥖", tag: "Bestseller", veg: true },
+    { id: 7, name: "Misal Pav", price: 119, desc: "Spicy sprouted lentil curry topped with farsan", emoji: "🌶️", tag: "Spicy", veg: true },
+    { id: 8, name: "Batata Poha", price: 89, desc: "Flattened rice with potato, onion & mustard seeds", emoji: "🍚", tag: "Breakfast", veg: true },
+  ],
+  "Rajasthan Regal": [
+    { id: 9, name: "Dal Baati Churma", price: 249, desc: "Baked wheat balls with lentils & sweet crumble", emoji: "🫙", tag: "Royal", veg: true },
+    { id: 10, name: "Gatte ki Sabzi", price: 159, desc: "Gram flour dumplings in tangy yogurt curry", emoji: "🥣", tag: "Heritage", veg: true },
+    { id: 11, name: "Ker Sangri", price: 169, desc: "Desert berries & beans in aromatic spices", emoji: "🌵", tag: "Rare", veg: true },
+    { id: 12, name: "Laal Maas (Veg)", price: 199, desc: "Fiery red curry with paneer & vegetables", emoji: "🍲", tag: "Spicy", veg: true },
+  ],
+  "Bengal Bites": [
+    { id: 13, name: "Shorshe Chingri (Veg)", price: 179, desc: "Mushrooms in mustard-coconut sauce", emoji: "🍄", tag: "Bengali Style", veg: true },
+    { id: 14, name: "Aloo Posto", price: 129, desc: "Potatoes in poppy seed paste, a Bengali classic", emoji: "🥜", tag: "Classic", veg: true },
+    { id: 15, name: "Mishti Doi", price: 79, desc: "Sweet caramelized yogurt, Bengal's beloved dessert", emoji: "🍮", tag: "Dessert", veg: true },
+    { id: 16, name: "Luchi Alur Tarkari", price: 139, desc: "Puffed deep-fried bread with spiced potato", emoji: "🥐", tag: "Breakfast", veg: true },
+  ],
+  "South Spice": [
+    { id: 17, name: "Masala Dosa", price: 139, desc: "Crispy rice crepe with spiced potato filling", emoji: "🥞", tag: "Bestseller", veg: true },
+    { id: 18, name: "Sambar Vada", price: 99, desc: "Crispy lentil fritters soaked in tangy sambar", emoji: "🍩", tag: "Classic", veg: true },
+    { id: 19, name: "Chettinad Curry", price: 199, desc: "Aromatic spice-layered vegetable curry from Chettinad", emoji: "🍛", tag: "Bold Spice", veg: true },
+    { id: 20, name: "Pongal", price: 109, desc: "Comforting rice-lentil porridge with pepper & ghee", emoji: "🫘", tag: "Temple Food", veg: true },
+  ],
+  "Gujarati Thali": [
+    { id: 21, name: "Full Gujarati Thali", price: 299, desc: "12-item complete thali: dal, sabzi, roti, rice, dessert", emoji: "🍽️", tag: "Complete Meal", veg: true },
+    { id: 22, name: "Dhokla", price: 89, desc: "Steamed fermented gram flour cake with tempering", emoji: "🟡", tag: "Snack", veg: true },
+    { id: 23, name: "Undhiyu", price: 189, desc: "Winter mixed vegetable slow-cooked with fenugreek", emoji: "🥗", tag: "Seasonal", veg: true },
+    { id: 24, name: "Fafda Jalebi", price: 119, desc: "Crispy gram flour strips with sweet jalebi", emoji: "🥨", tag: "Breakfast", veg: true },
+  ],
+};
+
+const heroSlides = [
+  { title: "Dal Baati Churma", sub: "Rajasthan's Royal Feast", emoji: "🫙", color: "#b5451b" },
+  { title: "Masala Dosa", sub: "South India's Golden Crisp", emoji: "🥞", color: "#c8820a" },
+  { title: "Chole Bhature", sub: "Delhi Street Legend", emoji: "🫓", color: "#7a3b1e" },
+];
+
+export default function App() {
+  const [page, setPage] = useState("home");
+  const [cart, setCart] = useState([]);
+  const [activeCategory, setActiveCategory] = useState("Delhi Darbar");
+  const [heroIdx, setHeroIdx] = useState(0);
+  const [notification, setNotification] = useState(null);
+  const [orderPlaced, setOrderPlaced] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [cartBounce, setCartBounce] = useState(false);
+
+  useEffect(() => {
+    const t = setInterval(() => setHeroIdx(i => (i + 1) % heroSlides.length), 3500);
+    return () => clearInterval(t);
+  }, []);
+
+  const addToCart = (item) => {
+    setCart(prev => {
+      const existing = prev.find(c => c.id === item.id);
+      if (existing) return prev.map(c => c.id === item.id ? { ...c, qty: c.qty + 1 } : c);
+      return [...prev, { ...item, qty: 1 }];
+    });
+    setNotification(`${item.name} added to cart!`);
+    setCartBounce(true);
+    setTimeout(() => setNotification(null), 2000);
+    setTimeout(() => setCartBounce(false), 400);
+  };
+
+  const updateQty = (id, delta) => {
+    setCart(prev => {
+      const updated = prev.map(c => c.id === id ? { ...c, qty: c.qty + delta } : c).filter(c => c.qty > 0);
+      return updated;
+    });
+  };
+
+  const totalItems = cart.reduce((s, c) => s + c.qty, 0);
+  const totalPrice = cart.reduce((s, c) => s + c.qty * c.price, 0);
+
+  const filteredMenu = searchQuery
+    ? Object.entries(menuData).reduce((acc, [cat, items]) => {
+        const filtered = items.filter(i => i.name.toLowerCase().includes(searchQuery.toLowerCase()) || i.desc.toLowerCase().includes(searchQuery.toLowerCase()));
+        if (filtered.length) acc[cat] = filtered;
+        return acc;
+      }, {})
+    : menuData;
+
+  return (
+    <div style={{ fontFamily: "'Playfair Display', Georgia, serif", background: "#0f0a05", minHeight: "100vh", color: "#f5ead0" }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Crimson+Pro:wght@300;400;600&display=swap');
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1a0e05; }
+        ::-webkit-scrollbar-thumb { background: #c4832a; border-radius: 3px; }
+        
+        .nav-link { cursor: pointer; transition: color 0.2s; font-family: 'Crimson Pro', serif; font-size: 1.05rem; letter-spacing: 0.08em; text-transform: uppercase; }
+        .nav-link:hover { color: #e8a84b; }
+        .nav-link.active { color: #e8a84b; border-bottom: 2px solid #e8a84b; padding-bottom: 2px; }
+        
+        .btn-primary { background: linear-gradient(135deg, #c4832a, #e8a84b); color: #0f0a05; border: none; border-radius: 4px; cursor: pointer; font-weight: 700; font-family: 'Crimson Pro', serif; letter-spacing: 0.1em; text-transform: uppercase; transition: all 0.2s; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(196,131,42,0.4); }
+        
+        .btn-outline { background: transparent; border: 1.5px solid #c4832a; color: #e8a84b; border-radius: 4px; cursor: pointer; font-family: 'Crimson Pro', serif; letter-spacing: 0.08em; transition: all 0.2s; }
+        .btn-outline:hover { background: #c4832a22; }
+        
+        .card { background: linear-gradient(135deg, #1e1208, #180d04); border: 1px solid #3a2410; border-radius: 12px; transition: all 0.3s; }
+        .card:hover { border-color: #c4832a55; transform: translateY(-4px); box-shadow: 0 12px 40px rgba(196,131,42,0.12); }
+        
+        .hero-slide { transition: opacity 0.8s ease, transform 0.8s ease; }
+        .tag-badge { font-family: 'Crimson Pro', serif; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 3px 10px; border-radius: 20px; }
+        
+        .category-btn { font-family: 'Crimson Pro', serif; letter-spacing: 0.06em; cursor: pointer; transition: all 0.2s; border-radius: 30px; font-size: 0.9rem; white-space: nowrap; }
+        
+        @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.3)} }
+        .bounce { animation: bounce 0.3s ease; }
+        
+        @keyframes slideIn { from{transform:translateX(100%);opacity:0} to{transform:translateX(0);opacity:1} }
+        .slide-in { animation: slideIn 0.3s ease; }
+        
+        @keyframes fadeUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+        .fade-up { animation: fadeUp 0.6s ease forwards; }
+        
+        .pattern-bg { background-image: repeating-linear-gradient(45deg, transparent, transparent 20px, #ffffff04 20px, #ffffff04 21px); }
+        
+        .toast { position: fixed; top: 80px; right: 20px; background: linear-gradient(135deg, #c4832a, #e8a84b); color: #0f0a05; padding: 12px 20px; border-radius: 8px; font-family: 'Crimson Pro', serif; font-weight: 600; z-index: 1000; animation: slideIn 0.3s ease; box-shadow: 0 4px 20px rgba(196,131,42,0.4); }
+
+        .mandala { position: absolute; opacity: 0.04; pointer-events: none; }
+        .divider { height: 1px; background: linear-gradient(90deg, transparent, #c4832a55, transparent); margin: 40px 0; }
+        
+        input[type="text"], input[type="email"], input[type="tel"] {
+          background: #1e1208; border: 1.5px solid #3a2410; color: #f5ead0; border-radius: 6px; padding: 10px 14px; font-family: 'Crimson Pro', serif; font-size: 1rem; width: 100%; outline: none; transition: border-color 0.2s;
+        }
+        input[type="text"]:focus, input[type="email"]:focus, input[type="tel"]:focus { border-color: #c4832a; }
+        input::placeholder { color: #7a5a35; }
+      `}</style>
+
+      {/* NAVBAR */}
+      <nav style={{ position: "sticky", top: 0, zIndex: 100, background: "rgba(15,10,5,0.95)", backdropFilter: "blur(20px)", borderBottom: "1px solid #3a2410", padding: "0 5%", display: "flex", alignItems: "center", justifyContent: "space-between", height: 64 }}>
+        <div onClick={() => setPage("home")} style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: 10 }}>
+          <span style={{ fontSize: "1.8rem" }}>🪔</span>
+          <div>
+            <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 900, fontSize: "1.3rem", color: "#e8a84b", letterSpacing: "0.05em", lineHeight: 1 }}>DESI RASOI</div>
+            <div style={{ fontSize: "0.6rem", color: "#c4832a", letterSpacing: "0.25em", textTransform: "uppercase", fontFamily: "Crimson Pro, serif" }}>Pure Veg · Authentic India</div>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: 32, alignItems: "center" }}>
+          {["home", "menu", "cart"].map(p => (
+            <span key={p} className={`nav-link ${page === p ? "active" : ""}`} onClick={() => setPage(p)} style={{ color: page === p ? "#e8a84b" : "#c9a87a" }}>
+              {p === "cart" ? (
+                <span style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <span className={cartBounce ? "bounce" : ""} style={{ display: "inline-block" }}>🛒</span>
+                  <span>Cart</span>
+                  {totalItems > 0 && (
+                    <span style={{ position: "absolute", top: -8, right: -8, background: "#c4832a", color: "#0f0a05", borderRadius: "50%", width: 18, height: 18, fontSize: "0.65rem", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800 }}>{totalItems}</span>
+                  )}
+                </span>
+              ) : p.charAt(0).toUpperCase() + p.slice(1)}
+            </span>
+          ))}
+        </div>
+      </nav>
+
+      {notification && <div className="toast">{notification}</div>}
+
+      {/* HOME PAGE */}
+      {page === "home" && (
+        <div>
+          {/* Hero */}
+          <div style={{ position: "relative", minHeight: "90vh", display: "flex", alignItems: "center", overflow: "hidden" }}>
+            <div style={{ position: "absolute", inset: 0, background: `radial-gradient(ellipse at 30% 50%, ${heroSlides[heroIdx].color}33 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, #c4832a22 0%, transparent 50%)`, transition: "background 1s ease" }} />
+            <div className="mandala" style={{ right: -100, top: -100, fontSize: 500 }}>🌸</div>
+            <div style={{ position: "relative", zIndex: 2, padding: "0 8%", maxWidth: 700 }} className="fade-up">
+              <div style={{ fontFamily: "Crimson Pro, serif", fontSize: "0.85rem", letterSpacing: "0.3em", color: "#c4832a", textTransform: "uppercase", marginBottom: 16 }}>🌿 100% Pure Vegetarian · Traditional Recipes</div>
+              <h1 style={{ fontSize: "clamp(3rem, 6vw, 5.5rem)", fontWeight: 900, lineHeight: 1.05, color: "#f5ead0", marginBottom: 8 }}>
+                The Soul of<br /><em style={{ color: "#e8a84b" }}>Bharat</em> on<br />Your Plate
+              </h1>
+              <p style={{ fontFamily: "Crimson Pro, serif", fontSize: "1.2rem", color: "#c9a87a", marginBottom: 32, fontWeight: 300, maxWidth: 480, lineHeight: 1.6 }}>
+                Authentic flavors from every corner of India — Delhi, Mumbai, Rajasthan, Bengal, South, Gujarat. Cooked with love, served with tradition.
+              </p>
+              <div style={{ display: "flex", gap: 16 }}>
+                <button className="btn-primary" onClick={() => setPage("menu")} style={{ padding: "14px 32px", fontSize: "1rem" }}>
+                  Explore Menu →
+                </button>
+                <button className="btn-outline" onClick={() => setPage("menu")} style={{ padding: "14px 28px", fontSize: "1rem" }}>
+                  View Thali
+                </button>
+              </div>
+            </div>
+            {/* Hero dish display */}
+            <div style={{ position: "absolute", right: "8%", top: "50%", transform: "translateY(-50%)", textAlign: "center" }}>
+              <div className="hero-slide" style={{ fontSize: "12rem", lineHeight: 1, filter: "drop-shadow(0 20px 40px rgba(196,131,42,0.3))" }}>
+                {heroSlides[heroIdx].emoji}
+              </div>
+              <div style={{ fontFamily: "Playfair Display, serif", fontSize: "1.4rem", color: "#e8a84b", fontWeight: 700, marginTop: 8 }}>{heroSlides[heroIdx].title}</div>
+              <div style={{ fontFamily: "Crimson Pro, serif", fontSize: "0.9rem", color: "#9a7a55", letterSpacing: "0.1em" }}>{heroSlides[heroIdx].sub}</div>
+              <div style={{ display: "flex", justifyContent: "center", gap: 8, marginTop: 16 }}>
+                {heroSlides.map((_, i) => (
+                  <div key={i} onClick={() => setHeroIdx(i)} style={{ width: i === heroIdx ? 24 : 8, height: 8, borderRadius: 4, background: i === heroIdx ? "#e8a84b" : "#3a2410", cursor: "pointer", transition: "all 0.3s" }} />
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="divider" />
+
+          {/* Regional Cuisines */}
+          <div style={{ padding: "60px 8%" }}>
+            <div style={{ textAlign: "center", marginBottom: 48 }}>
+              <div style={{ fontFamily: "Crimson Pro, serif", fontSize: "0.8rem", letterSpacing: "0.3em", color: "#c4832a", textTransform: "uppercase", marginBottom: 8 }}>Discover India</div>
+              <h2 style={{ fontSize: "2.8rem", fontWeight: 900, color: "#f5ead0" }}>Cuisines from <em style={{ color: "#e8a84b" }}>Every Corner</em></h2>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20 }}>
+              {[
+                { city: "Delhi", desc: "Street food paradise — Chole Bhature, Chaat, Parathas", emoji: "🏛️", color: "#8b1a1a" },
+                { city: "Mumbai", desc: "Vada Pav to Pav Bhaji — The city never sleeps hungry", emoji: "🌊", color: "#1a4a8b" },
+                { city: "Rajasthan", desc: "Royal feasts — Dal Baati, Laal Maas, Ker Sangri", emoji: "🏰", color: "#8b5e1a" },
+                { city: "Bengal", desc: "Subtle spices, mustard oil, and sweet endings", emoji: "🌸", color: "#1a6b3a" },
+                { city: "South India", desc: "Rice, coconut, curry leaves — a divine symphony", emoji: "🥥", color: "#2a6b1a" },
+                { city: "Gujarat", desc: "Sweet-spicy-tangy balance, world's best thali culture", emoji: "🎪", color: "#6b1a6b" },
+              ].map((r, i) => (
+                <div key={i} className="card" style={{ padding: "28px 24px", position: "relative", overflow: "hidden", cursor: "pointer" }} onClick={() => { setPage("menu"); setActiveCategory(Object.keys(menuData)[i]); }}>
+                  <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: `linear-gradient(90deg, ${r.color}, ${r.color}88)` }} />
+                  <div style={{ fontSize: "2.5rem", marginBottom: 12 }}>{r.emoji}</div>
+                  <h3 style={{ fontFamily: "Playfair Display, serif", fontSize: "1.3rem", fontWeight: 700, color: "#e8a84b", marginBottom: 8 }}>{r.city}</h3>
+                  <p style={{ fontFamily: "Crimson Pro, serif", fontSize: "0.95rem", color: "#9a7a55", lineHeight: 1.5 }}>{r.desc}</p>
+                  <div style={{ marginTop: 16, fontFamily: "Crimson Pro, serif", fontSize: "0.8rem", color: "#c4832a", letterSpacing: "0.1em" }}>Explore →</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="divider" />
+
+          {/* Why Desi Rasoi */}
+          <div style={{ padding: "60px 8%", background: "linear-gradient(180deg, transparent, #1a0e0588, transparent)" }}>
+            <div style={{ textAlign: "center", marginBottom: 48 }}>
+              <h2 style={{ fontSize: "2.5rem", fontWeight: 900, color: "#f5ead0" }}>Why <em style={{ color: "#e8a84b" }}>Desi Rasoi?</em></h2>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 24 }}>
+              {[
+                { icon: "🌿", title: "Pure Vegetarian", desc: "100% Satvik. No eggs, no meat, no compromise." },
+                { icon: "👨‍🍳", title: "Authentic Recipes", desc: "Traditional recipes passed down through generations." },
+                { icon: "🚚", title: "Fast Delivery", desc: "Hot food at your door within 30-45 minutes." },
+                { icon: "🪔", title: "Festive Specials", desc: "Seasonal & festival specials like Pongal, Navratri Thali." },
+              ].map((f, i) => (
+                <div key={i} style={{ textAlign: "center", padding: "32px 20px" }}>
+                  <div style={{ fontSize: "3rem", marginBottom: 16 }}>{f.icon}</div>
+                  <h3 style={{ fontFamily: "Playfair Display, serif", fontSize: "1.1rem", color: "#e8a84b", marginBottom: 8 }}>{f.title}</h3>
+                  <p style={{ fontFamily: "Crimson Pro, serif", fontSize: "0.95rem", color: "#9a7a55", lineHeight: 1.5 }}>{f.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Popular Picks */}
+          <div style={{ padding: "60px 8%" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 36 }}>
+              <div>
+                <div style={{ fontFamily: "Crimson Pro, serif", fontSize: "0.8rem", letterSpacing: "0.3em", color: "#c4832a", textTransform: "uppercase", marginBottom: 6 }}>Chef Recommends</div>
+                <h2 style={{ fontSize: "2.2rem", fontWeight: 900, color: "#f5ead0" }}>Today's <em style={{ color: "#e8a84b" }}>Popular</em></h2>
+              </div>
+              <button className="btn-outline" onClick={() => setPage("menu")} style={{ padding: "10px 24px", fontSize: "0.9rem" }}>View All</button>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 20 }}>
+              {[menuData["Delhi Darbar"][0], menuData["Mumbai Masala"][1], menuData["Rajasthan Regal"][0], menuData["South Spice"][0]].map(item => (
+                <div key={item.id} className="card" style={{ padding: 20 }}>
+                  <div style={{ fontSize: "3.5rem", textAlign: "center", marginBottom: 12, background: "#2a1808", borderRadius: 8, padding: "16px 0" }}>{item.emoji}</div>
+                  <span className="tag-badge" style={{ background: "#c4832a22", color: "#e8a84b", border: "1px solid #c4832a44" }}>{item.tag}</span>
+                  <h3 style={{ fontFamily: "Playfair Display, serif", fontSize: "1.05rem", color: "#f5ead0", margin: "10px 0 6px" }}>{item.name}</h3>
+                  <p style={{ fontFamily: "Crimson Pro, serif", fontSize: "0.85rem", color: "#7a5a35", lineHeight: 1.4, marginBottom: 14 }}>{item.desc}</p>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontFamily: "Playfair Display, serif", fontSize: "1.1rem", fontWeight: 700, color: "#e8a84b" }}>₹{item.price}</span>
+                    <button className="btn-primary" onClick={() => addToCart(item)} style={{ padding: "6px 16px", fontSize: "0.8rem" }}>Add +</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Footer */}
+          <div style={{ background: "#0a0602", borderTop: "1px solid #2a1808", padding: "48px 8%", display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: 40 }}>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
+                <span style={{ fontSize: "1.8rem" }}>🪔</span>
+                <div>
+                  <div style={{ fontFamily: "Playfair Display, serif", fontWeight: 900, fontSize: "1.4rem", color: "#e8a84b" }}>DESI RASOI</div>
+                  <div style={{ fontSize: "0.6rem", color: "#c4832a", letterSpacing: "0.2em", fontFamily: "Crimson Pro, serif" }}>PURE VEG · AUTHENTIC INDIA</div>
+                </div>
+              </div>
+              <p style={{ fontFamily: "Crimson Pro, serif", color: "#7a5a35", lineHeight: 1.6, maxWidth: 300 }}>Bringing the authentic taste of India's diverse culinary heritage to your doorstep. Every dish tells a story.</p>
+            </div>
+            <div>
+              <h4 style={{ fontFamily: "Playfair Display, serif", color: "#e8a84b", marginBottom: 16 }}>Quick Links</h4>
+              {["Home", "Menu", "Cart", "About"].map(l => (
+                <div key={l} style={{ fontFamily: "Crimson Pro, serif", color: "#7a5a35", marginBottom: 8, cursor: "pointer" }} onClick={() => setPage(l.toLowerCase())}>{l}</div>
+              ))}
+            </div>
+            <div>
+              <h4 style={{ fontFamily: "Playfair Display, serif", color: "#e8a84b", marginBottom: 16 }}>Contact</h4>
+              <div style={{ fontFamily: "Crimson Pro, serif", color: "#7a5a35", lineHeight: 1.8 }}>
+                <div>📍 123 Spice Lane, Delhi</div>
+                <div>📞 +91 98765 43210</div>
+                <div>✉️ hello@desirasoi.in</div>
+                <div>⏰ 10 AM – 10 PM Daily</div>
+              </div>
+            </div>
+          </div>
+          <div style={{ background: "#0a0602", borderTop: "1px solid #1a0e05", padding: "16px 8%", fontFamily: "Crimson Pro, serif", color: "#4a3020", fontSize: "0.85rem", textAlign: "center" }}>
+            © 2025 Desi Rasoi. Made with ❤️ & Spices · All Rights Reserved
+          </div>
+        </div>
+      )}
+
+      {/* MENU PAGE */}
+      {page === "menu" && (
+        <div style={{ padding: "0 0 60px" }}>
+          {/* Menu Header */}
+          <div style={{ background: "linear-gradient(135deg, #1a0e05, #0f0a05)", borderBottom: "1px solid #2a1808", padding: "48px 8% 32px" }}>
+            <div style={{ fontFamily: "Crimson Pro, serif", fontSize: "0.8rem", letterSpacing: "0.3em", color: "#c4832a", textTransform: "uppercase", marginBottom: 8 }}>Our Menu</div>
+            <h1 style={{ fontSize: "3rem", fontWeight: 900, color: "#f5ead0", marginBottom: 20 }}>Flavors of <em style={{ color: "#e8a84b" }}>India</em></h1>
+            <input type="text" placeholder="🔍  Search dishes — dal makhani, dosa, vada pav..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} style={{ maxWidth: 500, fontSize: "1rem" }} />
+          </div>
+
+          {/* Category Tabs */}
+          <div style={{ padding: "20px 8%", borderBottom: "1px solid #2a1808", display: "flex", gap: 12, overflowX: "auto", scrollbarWidth: "none" }}>
+            {Object.keys(menuData).map(cat => (
+              <button key={cat} className="category-btn" onClick={() => { setActiveCategory(cat); setSearchQuery(""); }} style={{ padding: "10px 22px", background: activeCategory === cat && !searchQuery ? "linear-gradient(135deg, #c4832a, #e8a84b)" : "#1e1208", color: activeCategory === cat && !searchQuery ? "#0f0a05" : "#c9a87a", border: `1px solid ${activeCategory === cat && !searchQuery ? "transparent" : "#3a2410"}`, fontWeight: activeCategory === cat && !searchQuery ? 700 : 400 }}>
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          {/* Menu Items */}
+          <div style={{ padding: "40px 8%" }}>
+            {Object.entries(filteredMenu).map(([cat, items]) => {
+              if (!searchQuery && cat !== activeCategory) return null;
+              return (
+                <div key={cat}>
+                  {searchQuery && (
+                    <div style={{ marginBottom: 24 }}>
+                      <h2 style={{ fontFamily: "Playfair Display, serif", fontSize: "1.6rem", color: "#e8a84b", marginBottom: 4 }}>{cat}</h2>
+                      <div style={{ height: 1, background: "linear-gradient(90deg, #c4832a55, transparent)" }} />
+                    </div>
+                  )}
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 20, marginBottom: searchQuery ? 40 : 0 }}>
+                    {items.map(item => (
+                      <div key={item.id} className="card" style={{ padding: 24, display: "flex", gap: 20 }}>
+                        <div style={{ fontSize: "4rem", minWidth: 80, height: 80, display: "flex", alignItems: "center", justifyContent: "center", background: "#2a1808", borderRadius: 10 }}>{item.emoji}</div>
+                        <div style={{ flex: 1 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 6 }}>
+                            <h3 style={{ fontFamily: "Playfair Display, serif", fontSize: "1.1rem", color: "#f5ead0" }}>{item.name}</h3>
+                            <span className="tag-badge" style={{ background: "#c4832a22", color: "#c4832a", border: "1px solid #c4832a44", marginLeft: 8 }}>{item.tag}</span>
+                          </div>
+                          <p style={{ fontFamily: "Crimson Pro, serif", fontSize: "0.9rem", color: "#7a5a35", lineHeight: 1.5, marginBottom: 14 }}>{item.desc}</p>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <span style={{ fontFamily: "Playfair Display, serif", fontSize: "1.2rem", fontWeight: 700, color: "#e8a84b" }}>₹{item.price}</span>
+                            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                              <span style={{ fontSize: "0.7rem", color: "#4a7a4a", border: "1px solid #4a7a4a", padding: "2px 8px", borderRadius: 4, fontFamily: "Crimson Pro, serif" }}>🟢 VEG</span>
+                              <button className="btn-primary" onClick={() => addToCart(item)} style={{ padding: "7px 18px", fontSize: "0.85rem" }}>Add to Cart</button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+            {Object.keys(filteredMenu).length === 0 && (
+              <div style={{ textAlign: "center", padding: "80px 0", color: "#7a5a35", fontFamily: "Crimson Pro, serif", fontSize: "1.2rem" }}>
+                <div style={{ fontSize: "3rem", marginBottom: 16 }}>🍽️</div>
+                No dishes found for "{searchQuery}"
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* CART PAGE */}
+      {page === "cart" && (
+        <div style={{ padding: "48px 8%" }}>
+          {orderPlaced ? (
+            <div style={{ textAlign: "center", padding: "100px 0" }} className="fade-up">
+              <div style={{ fontSize: "5rem", marginBottom: 24 }}>🎉</div>
+              <h2 style={{ fontSize: "2.5rem", fontWeight: 900, color: "#e8a84b", marginBottom: 12 }}>Order Placed!</h2>
+              <p style={{ fontFamily: "Crimson Pro, serif", fontSize: "1.1rem", color: "#9a7a55", marginBottom: 32 }}>Your delicious food is being prepared with love. Estimated delivery: 35–45 minutes.</p>
+              <button className="btn-primary" style={{ padding: "14px 32px", fontSize: "1rem" }} onClick={() => { setOrderPlaced(false); setCart([]); setPage("home"); }}>Back to Home</button>
+            </div>
+          ) : (
+            <>
+              <div style={{ marginBottom: 36 }}>
+                <div style={{ fontFamily: "Crimson Pro, serif", fontSize: "0.8rem", letterSpacing: "0.3em", color: "#c4832a", textTransform: "uppercase", marginBottom: 8 }}>Your Order</div>
+                <h1 style={{ fontSize: "2.5rem", fontWeight: 900, color: "#f5ead0" }}>Cart <em style={{ color: "#e8a84b" }}>({totalItems} items)</em></h1>
+              </div>
+
+              {cart.length === 0 ? (
+                <div style={{ textAlign: "center", padding: "80px 0" }}>
+                  <div style={{ fontSize: "5rem", marginBottom: 24 }}>🛒</div>
+                  <h3 style={{ fontFamily: "Playfair Display, serif", fontSize: "1.6rem", color: "#7a5a35", marginBottom: 16 }}>Your cart is empty</h3>
+                  <p style={{ fontFamily: "Crimson Pro, serif", color: "#4a3020", marginBottom: 28 }}>Explore our menu and add some delicious items!</p>
+                  <button className="btn-primary" style={{ padding: "12px 28px", fontSize: "1rem" }} onClick={() => setPage("menu")}>Browse Menu</button>
+                </div>
+              ) : (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 380px", gap: 40 }}>
+                  {/* Cart Items */}
+                  <div>
+                    {cart.map(item => (
+                      <div key={item.id} className="card" style={{ padding: 20, marginBottom: 16, display: "flex", gap: 16, alignItems: "center" }}>
+                        <div style={{ fontSize: "3rem", width: 64, height: 64, display: "flex", alignItems: "center", justifyContent: "center", background: "#2a1808", borderRadius: 8 }}>{item.emoji}</div>
+                        <div style={{ flex: 1 }}>
+                          <h3 style={{ fontFamily: "Playfair Display, serif", fontSize: "1rem", color: "#f5ead0", marginBottom: 4 }}>{item.name}</h3>
+                          <span style={{ fontFamily: "Crimson Pro, serif", fontSize: "1rem", color: "#e8a84b", fontWeight: 600 }}>₹{item.price} each</span>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                          <button onClick={() => updateQty(item.id, -1)} style={{ width: 32, height: 32, background: "#2a1808", border: "1px solid #3a2410", color: "#e8a84b", borderRadius: "50%", cursor: "pointer", fontSize: "1.1rem", display: "flex", alignItems: "center", justifyContent: "center" }}>−</button>
+                          <span style={{ fontFamily: "Playfair Display, serif", fontSize: "1.1rem", color: "#f5ead0", minWidth: 24, textAlign: "center" }}>{item.qty}</span>
+                          <button onClick={() => updateQty(item.id, 1)} style={{ width: 32, height: 32, background: "#c4832a", border: "none", color: "#0f0a05", borderRadius: "50%", cursor: "pointer", fontSize: "1.1rem", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700 }}>+</button>
+                        </div>
+                        <div style={{ minWidth: 80, textAlign: "right", fontFamily: "Playfair Display, serif", fontSize: "1.1rem", fontWeight: 700, color: "#e8a84b" }}>₹{item.price * item.qty}</div>
+                      </div>
+                    ))}
+                    <button className="btn-outline" onClick={() => setPage("menu")} style={{ padding: "10px 24px", marginTop: 8, fontSize: "0.9rem" }}>+ Add More Items</button>
+                  </div>
+
+                  {/* Order Summary + Checkout */}
+                  <div>
+                    <div className="card" style={{ padding: 28, marginBottom: 20 }}>
+                      <h3 style={{ fontFamily: "Playfair Display, serif", fontSize: "1.3rem", color: "#e8a84b", marginBottom: 20 }}>Order Summary</h3>
+                      {cart.map(item => (
+                        <div key={item.id} style={{ display: "flex", justifyContent: "space-between", fontFamily: "Crimson Pro, serif", fontSize: "0.95rem", color: "#9a7a55", marginBottom: 8 }}>
+                          <span>{item.name} × {item.qty}</span>
+                          <span>₹{item.price * item.qty}</span>
+                        </div>
+                      ))}
+                      <div className="divider" style={{ margin: "16px 0" }} />
+                      <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "Crimson Pro, serif", fontSize: "0.9rem", color: "#7a5a35", marginBottom: 8 }}>
+                        <span>Subtotal</span><span>₹{totalPrice}</span>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "Crimson Pro, serif", fontSize: "0.9rem", color: "#7a5a35", marginBottom: 8 }}>
+                        <span>Delivery Fee</span><span style={{ color: "#4a7a4a" }}>FREE</span>
+                      </div>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "Crimson Pro, serif", fontSize: "0.9rem", color: "#7a5a35", marginBottom: 16 }}>
+                        <span>GST (5%)</span><span>₹{Math.round(totalPrice * 0.05)}</span>
+                      </div>
+                      <div className="divider" style={{ margin: "0 0 16px" }} />
+                      <div style={{ display: "flex", justifyContent: "space-between", fontFamily: "Playfair Display, serif", fontSize: "1.3rem", fontWeight: 700, color: "#f5ead0" }}>
+                        <span>Total</span><span style={{ color: "#e8a84b" }}>₹{totalPrice + Math.round(totalPrice * 0.05)}</span>
+                      </div>
+                    </div>
+
+                    {/* Delivery Info */}
+                    <div className="card" style={{ padding: 28 }}>
+                      <h3 style={{ fontFamily: "Playfair Display, serif", fontSize: "1.2rem", color: "#e8a84b", marginBottom: 20 }}>Delivery Details</h3>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                        <input type="text" placeholder="Full Name" />
+                        <input type="tel" placeholder="Phone Number" />
+                        <input type="text" placeholder="Delivery Address" />
+                        <input type="text" placeholder="City & Pincode" />
+                      </div>
+                      <div style={{ marginTop: 16, padding: 12, background: "#2a1808", borderRadius: 8, fontFamily: "Crimson Pro, serif", fontSize: "0.85rem", color: "#7a5a35" }}>
+                        💳 Payment on Delivery · UPI · Net Banking
+                      </div>
+                      <button className="btn-primary" onClick={() => setOrderPlaced(true)} style={{ width: "100%", padding: "16px", fontSize: "1.05rem", marginTop: 16 }}>
+                        🪔 Place Order · ₹{totalPrice + Math.round(totalPrice * 0.05)}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
